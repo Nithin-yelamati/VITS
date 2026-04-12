@@ -1,0 +1,8 @@
+Place your uploaded VIGNAN background image in this folder with this exact name:
+
+vignan-login-bg.jpg
+
+Path:
+static/images/vignan-login-bg.jpg
+
+This file is used as the login page full-screen background.

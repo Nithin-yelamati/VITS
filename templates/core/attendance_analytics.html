@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Attendance Analytics</h3>
+    <span class="status-chip neutral">Role: {{ role }}</span>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Subject-wise Attendance</h5>
+    <div class="table-tools" data-table-tools>
+        <div class="small text-muted">Sort and export attendance breakdown.</div>
+        <div class="controls">
+            <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle mb-0" data-ux-table data-export-name="attendance_subject_stats">
+            <thead>
+                <tr>
+                    <th>Subject</th>
+                    <th>Total Classes</th>
+                    <th>Present</th>
+                    <th>Absent</th>
+                    <th>Attendance %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in subject_stats %}
+                <tr>
+                    <td>{{ row.subject }}</td>
+                    <td>{{ row.total }}</td>
+                    <td>{{ row.present }}</td>
+                    <td>{{ row.absent }}</td>
+                    <td>
+                        {{ row.percentage }}%
+                        <div class="progress mt-1" role="progressbar" aria-label="Attendance progress">
+                            {% if row.percentage >= 75 %}
+                            <div class="progress-bar bg-success" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                            {% elif row.percentage >= 60 %}
+                            <div class="progress-bar bg-warning" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                            {% else %}
+                            <div class="progress-bar bg-danger" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                            {% endif %}
+                        </div>
+                        {% if row.percentage < 75 %}
+                        <span class="status-chip danger ms-2">Defaulter</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="ux-empty-row"><td colspan="5" class="text-center"><div class="empty-state">No attendance records available.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h5 class="mb-3">Monthly Attendance Trend</h5>
+            <canvas id="monthlyTrendChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h5 class="mb-3">Defaulter List (&lt; 75%)</h5>
+            <div class="table-responsive">
+                <table class="table table-sm align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Roll Number</th>
+                            <th>Name</th>
+                            <th>%</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in defaulters %}
+                        <tr>
+                            <td>{{ row.roll_number }}</td>
+                            <td>{{ row.name }}</td>
+                            <td>{{ row.percentage }}</td>
+                            <td>
+                                {% if can_send_alerts %}
+                                    {% if row.email_available %}
+                                        <form method="post" class="d-inline" data-optimistic>
+                                            {% csrf_token %}
+                                            <input type="hidden" name="action" value="send_defaulter_email">
+                                            <input type="hidden" name="roll_number" value="{{ row.roll_number }}">
+                                            <button type="submit" class="btn btn-sm btn-danger">Send</button>
+                                        </form>
+                                    {% else %}
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" disabled>No Email</button>
+                                    {% endif %}
+                                {% else %}
+                                    <span class="text-muted small">Admin only</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr><td colspan="4" class="text-center text-muted">No defaulters found.</td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ monthly_labels|json_script:"monthly-labels" }}
+{{ monthly_percentages|json_script:"monthly-percentages" }}
+<script>
+const monthlyLabels = JSON.parse(document.getElementById('monthly-labels').textContent);
+const monthlyPercentages = JSON.parse(document.getElementById('monthly-percentages').textContent);
+const monthlyTrendCtx = document.getElementById('monthlyTrendChart');
+if (monthlyTrendCtx) {
+    new Chart(monthlyTrendCtx, {
+        type: 'line',
+        data: {
+            labels: monthlyLabels,
+            datasets: [{
+                label: 'Attendance %',
+                data: monthlyPercentages,
+                borderColor: '#0d6efd',
+                backgroundColor: 'rgba(13, 110, 253, 0.15)',
+                fill: true,
+                tension: 0.2,
+            }]
+        },
+        options: {
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    max: 100,
+                }
+            }
+        }
+    });
+}
+</script>
+{% endblock %}

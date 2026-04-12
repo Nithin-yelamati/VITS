@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Attendance by Period</h3>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <form method="post" class="row g-3 align-items-end" data-inline-validate>
+        {% csrf_token %}
+        <div class="col-md-3">
+            <label class="form-label">Date</label>
+            {{ form.date }}
+        </div>
+        <div class="col-md-3">
+            <label class="form-label">Period</label>
+            {{ form.period }}
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Subject</label>
+            {{ form.subject }}
+        </div>
+        <div class="col-md-2 d-grid gap-2">
+            <button class="btn btn-primary w-100" type="submit" name="action" value="manual_submit">Manual Submit</button>
+            <button class="btn btn-outline-primary w-100" type="submit" name="action" value="face_submit">Face Submit</button>
+        </div>
+        <div class="col-md-12 d-flex flex-wrap gap-2">
+            <button class="btn btn-sm btn-outline-success" type="button" data-mark-all-present>Mark All Present</button>
+            <button class="btn btn-sm btn-outline-danger" type="button" data-mark-all-absent>Mark All Absent</button>
+            <button class="btn btn-sm btn-outline-secondary" type="button" data-undo-local>Undo Local</button>
+            {% if has_attendance_undo %}
+            <button class="btn btn-sm btn-warning" type="submit" name="action" value="undo_last_bulk">Undo Last Saved Bulk</button>
+            {% endif %}
+        </div>
+
+        <div class="col-12">
+            <small class="text-muted">Use Manual Submit for radio-button entry, or Face Submit to run a short webcam scan and mark all recognized students present for this period.</small>
+        </div>
+
+        <div class="table-responsive mt-3">
+            <table class="table table-bordered align-middle table-sticky-first" data-ux-table data-export-name="attendance_marking">
+                <thead>
+                    <tr>
+                        <th>Roll Number</th>
+                        <th>Student Name</th>
+                        <th class="text-center" data-no-sort="1">Attendance Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for student in students %}
+                    <tr>
+                        <td>{{ student.roll_number }}</td>
+                        <td>{{ student.first_name }} {{ student.last_name }}</td>
+                        <td>
+                            <div class="d-flex justify-content-center gap-4">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="status_{{ student.id }}" value="Present" checked>
+                                    <label class="form-check-label status-chip ok">Present</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="status_{{ student.id }}" value="Absent">
+                                    <label class="form-check-label status-chip danger">Absent</label>
+                                </div>
+                            </div>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr class="ux-empty-row"><td colspan="3" class="text-center"><div class="empty-state">No students available. Add students to begin attendance marking.</div></td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="table-pager" data-table-pager></div>
+    </form>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <h5 class="mb-3">Recent Attendance Entries</h5>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle" data-ux-table data-export-name="recent_attendance">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Period</th>
+                    <th>Roll Number</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in latest_rows %}
+                <tr>
+                    <td>{{ row.date }}</td>
+                    <td>{{ row.period }}</td>
+                    <td>{{ row.student.roll_number }}</td>
+                    <td>{{ row.subject }}</td>
+                    <td>
+                        {% if row.status == 'Present' %}
+                            <span class="status-chip ok">Present</span>
+                        {% else %}
+                            <span class="status-chip danger">Absent</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="ux-empty-row"><td colspan="5" class="text-center"><div class="empty-state">No attendance data yet.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+{% endblock %}

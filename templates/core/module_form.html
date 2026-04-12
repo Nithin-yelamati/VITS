@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="card border-0 shadow-sm p-4 col-lg-8">
+    <h3>{{ mode }} - {{ module_title }}</h3>
+    <form method="post" class="mt-3" data-inline-validate data-draft-key="module-{{ module_slug }}-{{ mode|lower }}">
+        {% csrf_token %}
+        <div class="wizard-nav" aria-label="Form steps">
+            <span class="wizard-dot active" data-wizard-dot="1"></span>
+            <span class="wizard-dot" data-wizard-dot="2"></span>
+        </div>
+        <div class="wizard-step active" data-wizard-step="1">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if forloop.counter <= 4 %}
+                    <div class="col-md-6">
+                        <label class="form-label" for="id_{{ field.name }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="text-muted small mt-1">{{ field.help_text }}</div>{% endif %}
+                        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        <div class="wizard-step" data-wizard-step="2">
+            <div class="row g-3">
+                {% for field in form %}
+                    {% if forloop.counter > 4 %}
+                    <div class="col-md-6">
+                        <label class="form-label" for="id_{{ field.name }}">{{ field.label }}</label>
+                        {{ field }}
+                        {% if field.help_text %}<div class="text-muted small mt-1">{{ field.help_text }}</div>{% endif %}
+                        {% if field.errors %}<div class="text-danger small mt-1">{{ field.errors|striptags }}</div>{% endif %}
+                    </div>
+                    {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+        <div class="d-flex gap-2 mt-3">
+            <button type="button" class="btn btn-outline-secondary" data-wizard-prev disabled>Back</button>
+            <button type="button" class="btn btn-outline-primary" data-wizard-next>Next</button>
+            <button type="submit" class="btn btn-primary d-none" data-wizard-submit>{{ mode }}</button>
+            <a href="{% url 'module_list' module_slug %}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+    const form = document.querySelector('form[data-draft-key]');
+    if (!form) {
+        return;
+    }
+    const steps = Array.from(form.querySelectorAll('[data-wizard-step]'));
+    const dots = Array.from(form.querySelectorAll('[data-wizard-dot]'));
+    const nextBtn = form.querySelector('[data-wizard-next]');
+    const prevBtn = form.querySelector('[data-wizard-prev]');
+    const submitBtn = form.querySelector('[data-wizard-submit]');
+    let idx = 0;
+
+    function syncWizard() {
+        steps.forEach((step, i) => step.classList.toggle('active', i === idx));
+        dots.forEach((dot, i) => dot.classList.toggle('active', i <= idx));
+        prevBtn.disabled = idx === 0;
+        nextBtn.classList.toggle('d-none', idx === steps.length - 1);
+        submitBtn.classList.toggle('d-none', idx !== steps.length - 1);
+    }
+
+    nextBtn.addEventListener('click', function () {
+        idx = Math.min(steps.length - 1, idx + 1);
+        syncWizard();
+    });
+
+    prevBtn.addEventListener('click', function () {
+        idx = Math.max(0, idx - 1);
+        syncWizard();
+    });
+
+    syncWizard();
+})();
+</script>
+{% endblock %}

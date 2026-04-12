@@ -1,0 +1,175 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Fee Management</h3>
+</div>
+
+<div class="sticky-filters mb-4">
+    <form method="get" class="row g-2 align-items-end" data-sticky-filters data-filter-key="fees-filter">
+        {% csrf_token %}
+        <div class="col-md-4">
+            <label class="form-label">Search by Roll Number</label>
+            {{ search_form.roll_number }}
+        </div>
+        <div class="col-md-2">
+            <button class="btn btn-primary w-100" type="submit">Search</button>
+        </div>
+        <div class="col-md-2">
+            <a href="{% url 'fees_management' %}" class="btn btn-outline-secondary w-100" data-reset-filters>Reset</a>
+        </div>
+        {% if can_undo_mark_paid %}
+        <div class="col-md-2">
+            <button class="btn btn-warning w-100" type="submit" name="action" value="undo_mark_paid" formmethod="post">Undo Last Mark Paid</button>
+        </div>
+        {% endif %}
+    </form>
+</div>
+
+{% if can_bulk_add %}
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Add Year / Branch / Department Fee Dues</h5>
+    <form method="post" class="row g-3">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="bulk_add">
+        <div class="col-md-2">{{ bulk_form.academic_year.label_tag }}{{ bulk_form.academic_year }}</div>
+        <div class="col-md-2">{{ bulk_form.branch.label_tag }}{{ bulk_form.branch }}</div>
+        <div class="col-md-2">{{ bulk_form.department.label_tag }}{{ bulk_form.department }}</div>
+        <div class="col-md-2">{{ bulk_form.roll_number.label_tag }}{{ bulk_form.roll_number }}</div>
+        <div class="col-md-1">{{ bulk_form.term.label_tag }}{{ bulk_form.term }}</div>
+        <div class="col-md-1">{{ bulk_form.amount_due.label_tag }}{{ bulk_form.amount_due }}</div>
+        <div class="col-md-2">{{ bulk_form.due_date.label_tag }}{{ bulk_form.due_date }}</div>
+        <div class="col-12">
+            <button type="submit" class="btn btn-success">Add Fee Dues</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Department-wise Due Summary</h5>
+    <div class="table-tools" data-table-tools>
+        <div class="small text-muted">Summary can be sorted and exported.</div>
+        <div class="controls">
+            <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-striped align-middle" data-ux-table data-export-name="fees_summary">
+            <thead>
+                <tr>
+                    <th>Academic Year</th>
+                    <th>Branch</th>
+                    <th>Department</th>
+                    <th>Total Due</th>
+                    <th>Total Paid</th>
+                    <th>Balance</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in summary %}
+                <tr>
+                    <td>{{ row.academic_year|default:'-' }}</td>
+                    <td>{{ row.branch|default:'-' }}</td>
+                    <td>{{ row.department|default:'-' }}</td>
+                    <td>{{ row.total_due }}</td>
+                    <td>{{ row.total_paid }}</td>
+                    <td>
+                        {{ row.total_balance }}
+                        {% if row.total_due > 0 %}
+                        <div class="progress mt-1" role="progressbar" aria-label="Collection progress">
+                            <div class="progress-bar bg-success" data-progress="{% widthratio row.total_paid row.total_due 100 %}"></div>
+                        </div>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr class="ux-empty-row"><td colspan="6" class="text-center"><div class="empty-state">No fee data available. Add dues to start tracking collections.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <h5 class="mb-3">Fee Records {% if roll_number %}for {{ roll_number }}{% endif %}</h5>
+    <div class="table-tools" data-table-tools>
+        <div class="small text-muted">Use sort and export for current fee records.</div>
+        <div class="controls">
+            <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle table-sticky-first" data-ux-table data-export-name="fees_records">
+            <thead>
+                <tr>
+                    <th>Roll Number</th>
+                    <th>Student</th>
+                    <th>Year</th>
+                    <th>Branch</th>
+                    <th>Department</th>
+                    <th>Term</th>
+                    <th>Due</th>
+                    <th>Paid</th>
+                    <th>Balance</th>
+                    <th>Due Date</th>
+                    {% if can_mark_paid %}<th data-no-sort="1">Action</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in fee_rows %}
+                <tr>
+                    <td>{{ row.student.roll_number }}</td>
+                    <td>{{ row.student.first_name }} {{ row.student.last_name }}</td>
+                    <td>{{ row.academic_year|default:'-' }}</td>
+                    <td>{{ row.branch|default:'-' }}</td>
+                    <td>{{ row.department|default:'-' }}</td>
+                    <td>{{ row.term }}</td>
+                    <td>{{ row.amount_due }}</td>
+                    <td>{{ row.amount_paid }}</td>
+                    <td>
+                        {{ row.balance }}
+                        {% if row.balance > 0 %}
+                        <span class="status-chip warn ms-1">Pending</span>
+                        {% else %}
+                        <span class="status-chip ok ms-1">Paid</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ row.due_date }}</td>
+                    {% if can_mark_paid %}
+                    <td>
+                        {% if row.balance > 0 %}
+                        <form method="post" class="d-inline" data-optimistic>
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="mark_paid">
+                            <input type="hidden" name="fee_id" value="{{ row.id }}">
+                            <button type="submit" class="btn btn-sm btn-success">Mark Paid</button>
+                        </form>
+                        {% else %}
+                        <span class="status-chip ok">Paid</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr class="ux-empty-row"><td colspan="11" class="text-center"><div class="empty-state">No matching fee records found.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+{% endblock %}

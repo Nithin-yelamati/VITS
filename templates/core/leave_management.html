@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Leave Management</h3>
+    <span class="status-chip warn">Pending: {{ pending_count }}</span>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Apply Leave</h5>
+    <form method="post" class="row g-3" data-inline-validate data-draft-key="leave-apply">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="apply_leave">
+        <div class="col-md-3">{{ request_form.leave_type.label_tag }}{{ request_form.leave_type }}</div>
+        <div class="col-md-3">{{ request_form.start_date.label_tag }}{{ request_form.start_date }}</div>
+        <div class="col-md-3">{{ request_form.end_date.label_tag }}{{ request_form.end_date }}</div>
+        <div class="col-md-12">{{ request_form.reason.label_tag }}{{ request_form.reason }}</div>
+        {% for field in request_form %}
+            {% if field.errors %}<div class="col-12 text-danger small">{{ field.label }}: {{ field.errors|striptags }}</div>{% endif %}
+        {% endfor %}
+        <div class="col-md-12">
+            <button type="submit" class="btn btn-primary">Submit Leave Request</button>
+        </div>
+    </form>
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <h5 class="mb-3">Leave Requests</h5>
+    <div class="table-tools" data-table-tools>
+        <div class="small text-muted">Sort columns and export leave records.</div>
+        <div class="controls">
+            <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered align-middle mb-0" data-ux-table data-export-name="leave_requests">
+            <thead>
+                <tr>
+                    <th>Applicant</th>
+                    <th>Type</th>
+                    <th>Period</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Reviewer</th>
+                    {% if can_review %}<th>Action</th>{% endif %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in leave_rows %}
+                <tr>
+                    <td>{{ row.applicant.username }}</td>
+                    <td>{{ row.get_leave_type_display }}</td>
+                    <td>{{ row.start_date }} to {{ row.end_date }}</td>
+                    <td>{{ row.reason }}</td>
+                    <td>
+                        {% if row.status == 'APPROVED' %}
+                        <span class="status-chip ok">Approved</span>
+                        {% elif row.status == 'REJECTED' %}
+                        <span class="status-chip danger">Rejected</span>
+                        {% else %}
+                        <span class="status-chip neutral">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td>{{ row.reviewer.username|default:'-' }}</td>
+                    {% if can_review %}
+                    <td>
+                        {% if row.status == 'PENDING' %}
+                        <form method="post" class="d-flex gap-1" data-optimistic>
+                            {% csrf_token %}
+                            <input type="hidden" name="action" value="review_leave">
+                            <input type="hidden" name="leave_id" value="{{ row.id }}">
+                            <select name="status" class="form-select form-select-sm">
+                                <option value="APPROVED">Approve</option>
+                                <option value="REJECTED">Reject</option>
+                            </select>
+                            <input type="text" name="reviewer_remarks" class="form-control form-control-sm" placeholder="Remarks">
+                            <button type="submit" class="btn btn-sm btn-success">Save</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">Reviewed</span>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr class="ux-empty-row"><td colspan="7" class="text-center"><div class="empty-state">No leave requests found yet.</div></td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+{% endblock %}

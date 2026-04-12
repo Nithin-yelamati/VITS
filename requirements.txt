@@ -1,0 +1,13 @@
+Django
+djangorestframework
+django-cors-headers
+opencv-python
+face_recognition
+face-recognition-models
+reportlab
+setuptools==75.6.0
+python-dotenv
+firebase-admin
+dj-database-url
+gunicorn
+whitenoise

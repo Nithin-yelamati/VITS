@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <h3 class="mb-1">Dashboard</h3>
+        <p class="text-muted mb-0">Role: {{ role|default:'N/A' }}</p>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h6 class="mb-0">Quick Actions</h6>
+        <div class="d-flex flex-wrap gap-2">
+            {% for action in quick_actions %}
+            <a href="{% url action.url %}" class="btn btn-sm btn-{{ action.variant }}">{{ action.label }}</a>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Students</h6><h4>{{ stats.students }}</h4></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Faculty</h6><h4>{{ stats.faculty }}</h4></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Attendance</h6><h4>{{ stats.attendance }}</h4><div class="progress"><div class="progress-bar" data-progress="{{ stats.attendance_pct|floatformat:0 }}">{{ stats.attendance_pct|floatformat:0 }}%</div></div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Exams</h6><h4>{{ stats.exams }}</h4></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Fee Pending</h6><h4>{{ stats.fees_pending }}</h4><div class="progress"><div class="progress-bar bg-success" data-progress="{{ stats.fee_collection_pct|floatformat:0 }}">{{ stats.fee_collection_pct|floatformat:0 }}%</div></div></div></div>
+    <div class="col-lg-2 col-md-4 col-6"><div class="stat-card"><h6>Selected</h6><h4>{{ stats.placements_selected }}</h4></div></div>
+</div>
+
+<div class="row g-4">
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6>Attendance Distribution</h6>
+            <canvas id="attendanceChart"></canvas>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h6>Placement Status</h6>
+            <canvas id="placementChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mt-4 p-3">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h6 class="mb-0">Recent Announcements</h6>
+        <a href="{% url 'announcements' %}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="list-group list-group-flush mb-1">
+        {% for item in recent_announcements %}
+            <div class="list-group-item px-0">
+                <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                    <div>
+                        <strong>{{ item.title }}</strong>
+                        <div class="small text-muted">{{ item.created_by.username|default:'System' }} | {{ item.created_at|date:'d M Y H:i' }}</div>
+                    </div>
+                    <span class="badge text-bg-primary">{{ item.get_target_role_display }}</span>
+                </div>
+                <div class="small mt-1">{{ item.message|truncatechars:160 }}</div>
+            </div>
+        {% empty %}
+            <div class="list-group-item px-0"><div class="empty-state">No announcements yet. Post the first update to notify students and faculty.</div></div>
+        {% endfor %}
+    </div>
+</div>
+
+<div class="card border-0 shadow-sm mt-4 p-3">
+    <h6 class="mb-3">Recent Activity</h6>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>User</th>
+                    <th>Module</th>
+                    <th>Action</th>
+                    <th>Description</th>
+                </tr>
+            </thead>
+            <tbody>
+            {% for log in recent_logs %}
+                <tr>
+                    <td>{{ log.timestamp|date:'d M Y H:i' }}</td>
+                    <td>{{ log.user.username|default:'System' }}</td>
+                    <td>{{ log.module }}</td>
+                    <td>{{ log.action }}</td>
+                    <td>{{ log.description }}</td>
+                </tr>
+            {% empty %}
+                <tr><td colspan="5" class="text-center"><div class="empty-state">No activity yet. Actions you perform will appear here.</div></td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+{{ attendance_labels|json_script:"attendance-labels" }}
+{{ attendance_data|json_script:"attendance-data" }}
+{{ placement_labels|json_script:"placement-labels" }}
+{{ placement_data|json_script:"placement-data" }}
+<script>
+const attendanceLabels = JSON.parse(document.getElementById('attendance-labels').textContent);
+const attendanceData = JSON.parse(document.getElementById('attendance-data').textContent);
+const placementLabels = JSON.parse(document.getElementById('placement-labels').textContent);
+const placementData = JSON.parse(document.getElementById('placement-data').textContent);
+
+const attendanceCtx = document.getElementById('attendanceChart');
+if (attendanceCtx) {
+    new Chart(attendanceCtx, {
+        type: 'doughnut',
+        data: {
+            labels: attendanceLabels,
+            datasets: [{ data: attendanceData, backgroundColor: ['#0d6efd', '#dc3545'] }]
+        }
+    });
+}
+
+const placementCtx = document.getElementById('placementChart');
+if (placementCtx) {
+    new Chart(placementCtx, {
+        type: 'bar',
+        data: {
+            labels: placementLabels,
+            datasets: [{ label: 'Students', data: placementData, backgroundColor: '#198754' }]
+        },
+        options: { scales: { y: { beginAtZero: true } } }
+    });
+}
+</script>
+{% endblock %}

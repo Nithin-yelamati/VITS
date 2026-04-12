@@ -1,0 +1,143 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Internal Marks Gradebook</h3>
+    <span class="status-chip neutral">Role: {{ role }}</span>
+</div>
+
+{% if can_manage %}
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Create Internal Assessment</h5>
+    <form method="post" class="row g-3" data-inline-validate data-draft-key="assessment-create">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="create_assessment">
+        <div class="col-md-3">{{ assessment_form.title.label_tag }}{{ assessment_form.title }}</div>
+        <div class="col-md-3">{{ assessment_form.subject.label_tag }}{{ assessment_form.subject }}</div>
+        <div class="col-md-2">{{ assessment_form.max_marks.label_tag }}{{ assessment_form.max_marks }}</div>
+        <div class="col-md-2">{{ assessment_form.assessment_date.label_tag }}{{ assessment_form.assessment_date }}</div>
+        <div class="col-md-2 d-flex align-items-end">
+            <button class="btn btn-primary w-100" type="submit">Create</button>
+        </div>
+    </form>
+</div>
+
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h5 class="mb-3">Enter / Update Marks</h5>
+    <form method="post" class="row g-3" data-inline-validate data-draft-key="mark-save">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="save_mark">
+        <div class="col-md-3">{{ mark_form.assessment.label_tag }}{{ mark_form.assessment }}</div>
+        <div class="col-md-3">{{ mark_form.student.label_tag }}{{ mark_form.student }}</div>
+        <div class="col-md-2">{{ mark_form.marks_obtained.label_tag }}{{ mark_form.marks_obtained }}</div>
+        <div class="col-md-3">{{ mark_form.remarks.label_tag }}{{ mark_form.remarks }}</div>
+        <div class="col-md-1 d-flex align-items-end">
+            <button class="btn btn-success w-100" type="submit">Save</button>
+        </div>
+    </form>
+</div>
+{% endif %}
+
+<div class="row g-4">
+    <div class="col-lg-7">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h5 class="mb-3">Marks Ledger</h5>
+            <div class="table-tools" data-table-tools>
+                <div class="small text-muted">Sort and export marks ledger.</div>
+                <div class="controls">
+                    <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="30">30</option>
+                        <option value="50">50</option>
+                    </select>
+                    <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+                </div>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-striped align-middle mb-0" data-ux-table data-export-name="marks_ledger">
+                    <thead>
+                        <tr>
+                            <th>Assessment</th>
+                            <th>Subject</th>
+                            <th>Student</th>
+                            <th>Marks</th>
+                            <th>Max</th>
+                            <th>%</th>
+                            <th>Remarks</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in mark_rows %}
+                        <tr>
+                            <td>{{ row.assessment.title }}</td>
+                            <td>{{ row.assessment.subject }}</td>
+                            <td>{{ row.student.roll_number }} - {{ row.student.first_name }}</td>
+                            <td>{{ row.marks_obtained }}</td>
+                            <td>{{ row.assessment.max_marks }}</td>
+                            <td>
+                                {{ row.percentage|floatformat:2 }}
+                                <div class="progress mt-1" role="progressbar" aria-label="Marks progress">
+                                    {% if row.percentage >= 75 %}
+                                    <div class="progress-bar bg-success" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% elif row.percentage >= 50 %}
+                                    <div class="progress-bar bg-warning" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% else %}
+                                    <div class="progress-bar bg-danger" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                            <td>{{ row.remarks|default:'-' }}</td>
+                        </tr>
+                        {% empty %}
+                        <tr class="ux-empty-row"><td colspan="7" class="text-center"><div class="empty-state">No marks available. Add the first record to start the ledger.</div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-pager" data-table-pager></div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card border-0 shadow-sm p-3 h-100">
+            <h5 class="mb-3">Subject Performance Summary</h5>
+            <div class="table-responsive">
+                <table class="table table-bordered align-middle mb-0" data-ux-table data-export-name="subject_summary">
+                    <thead>
+                        <tr>
+                            <th>Subject</th>
+                            <th>Obtained</th>
+                            <th>Max</th>
+                            <th>%</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for row in subject_summary %}
+                        <tr>
+                            <td>{{ row.subject }}</td>
+                            <td>{{ row.obtained }}</td>
+                            <td>{{ row.max }}</td>
+                            <td>
+                                {{ row.percentage }}
+                                <div class="progress mt-1" role="progressbar" aria-label="Subject progress">
+                                    {% if row.percentage >= 75 %}
+                                    <div class="progress-bar bg-success" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% elif row.percentage >= 50 %}
+                                    <div class="progress-bar bg-warning" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% else %}
+                                    <div class="progress-bar bg-danger" data-progress="{{ row.percentage|floatformat:0 }}"></div>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr class="ux-empty-row"><td colspan="4" class="text-center"><div class="empty-state">No summary data.</div></td></tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            <div class="table-pager" data-table-pager></div>
+        </div>
+    </div>
+</div>
+{% endblock %}

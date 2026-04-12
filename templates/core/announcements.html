@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Announcements</h3>
+    {% if can_post %}
+        <span class="status-chip ok">You can post updates</span>
+    {% else %}
+        <span class="status-chip neutral">View only</span>
+    {% endif %}
+</div>
+
+{% if can_post %}
+<div class="card border-0 shadow-sm p-3 mb-4">
+    <h6 class="mb-3">Post New Announcement</h6>
+    <form method="post" data-inline-validate data-draft-key="announcement-form">
+        {% csrf_token %}
+        <div class="row g-3">
+            {% for field in form %}
+            <div class="col-md-12">
+                <label class="form-label">{{ field.label }}</label>
+                {{ field }}
+                {% if field.errors %}
+                    <div class="text-danger small mt-1">{{ field.errors|striptags }}</div>
+                {% endif %}
+                {% if field.help_text %}
+                    <div class="text-muted small mt-1">{{ field.help_text }}</div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        <button class="btn btn-primary mt-3" type="submit">Post Announcement</button>
+    </form>
+</div>
+{% endif %}
+
+<div class="row g-3">
+    {% for item in page_obj %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm p-3">
+            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
+                <div>
+                    <h5 class="mb-1">{{ item.title }}</h5>
+                    <p class="mb-2 text-muted small">
+                        Posted by {{ item.created_by.username|default:'System' }} on {{ item.created_at|date:'d M Y H:i' }}
+                    </p>
+                </div>
+                <span class="status-chip ok">For {{ item.get_target_role_display }}</span>
+            </div>
+            <p class="mb-0">{{ item.message|linebreaksbr }}</p>
+        </div>
+    </div>
+    {% empty %}
+    <div class="col-12">
+        <div class="card border-0 shadow-sm p-4 text-center"><div class="empty-state">No announcements available. Use this space to broadcast updates and reminders.</div></div>
+    </div>
+    {% endfor %}
+</div>
+
+{% if page_obj.paginator.num_pages > 1 %}
+<div class="d-flex justify-content-end mt-3">
+    <nav>
+        <ul class="pagination mb-0">
+            {% if page_obj.has_previous %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+            {% endif %}
+            <li class="page-item active"><span class="page-link">{{ page_obj.number }}</span></li>
+            {% if page_obj.has_next %}
+                <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+            {% endif %}
+        </ul>
+    </nav>
+</div>
+{% endif %}
+{% endblock %}

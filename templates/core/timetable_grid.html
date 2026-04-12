@@ -1,0 +1,60 @@
+{% extends 'base.html' %}
+{% load core_extras %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h3 class="mb-0">Weekly Timetable Grid</h3>
+    {% if can_edit %}
+        <a href="{% url 'module_create' 'timetable' %}" class="btn btn-primary">Add Period Entry</a>
+    {% endif %}
+</div>
+
+<div class="card border-0 shadow-sm p-3">
+    <div class="table-tools" data-table-tools>
+        <div class="small text-muted">Sort by day/period and export timetable.</div>
+        <div class="controls">
+            <select class="form-select form-select-sm" style="width: 90px" data-page-size>
+                <option value="10">10</option>
+                <option value="20">20</option>
+                <option value="30">30</option>
+                <option value="50">50</option>
+            </select>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-export-table>Export CSV</button>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-bordered timetable-table align-middle text-center" data-ux-table data-export-name="timetable_grid">
+            <thead>
+                <tr>
+                    <th style="min-width: 120px;">Day</th>
+                    {% for period in periods %}
+                        <th style="min-width: 170px;">{{ period }}</th>
+                    {% endfor %}
+                </tr>
+            </thead>
+            <tbody>
+                {% for day in days %}
+                <tr>
+                    <th class="text-start">{{ day }}</th>
+                    {% for period in periods %}
+                        {% with cell=grid|get_item:day|get_item:period %}
+                        <td>
+                            {% if cell %}
+                                <div class="fw-bold">{{ cell.course }}</div>
+                                <div class="small text-muted">{{ cell.start_time }} - {{ cell.end_time }}</div>
+                                <div class="small">{{ cell.room }}</div>
+                                <div class="small text-muted">{{ cell.faculty.name|default:'-' }}</div>
+                            {% else %}
+                                <span class="status-chip neutral">Free Slot</span>
+                            {% endif %}
+                        </td>
+                        {% endwith %}
+                    {% endfor %}
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    <div class="table-pager" data-table-pager></div>
+</div>
+{% endblock %}
